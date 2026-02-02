@@ -6,6 +6,7 @@ __vm/*
 *.sln
 Debug/*
 Release/*
+Config.h
 debug.cfg
 esp32.svd
 src/plugins/*
