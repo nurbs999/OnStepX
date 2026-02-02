@@ -56,7 +56,18 @@ Axis::Axis(uint8_t axisNumber, const AxisPins *pins, const AxisSettings *setting
 // sets up the driver step/dir/enable pins and any associated driver mode control
 bool Axis::init(Motor *motor) {
   this->motor = motor;
-  motor->getDefaultParameters(&settings.param1, &settings.param2, &settings.param3, &settings.param4, &settings.param5, &settings.param6);
+  
+  // Use local variables to avoid unaligned pointer access (Cortex-M0+ HardFault)
+  // AxisStoredSettings is packed(1), so param1 is at offset 9 (unaligned)
+  float p1, p2, p3, p4, p5, p6;
+  motor->getDefaultParameters(&p1, &p2, &p3, &p4, &p5, &p6);
+  settings.param1 = p1;
+  settings.param2 = p2;
+  settings.param3 = p3;
+  settings.param4 = p4;
+  settings.param5 = p5;
+  settings.param6 = p6;
+  
   AxisStoredSettings defaultSettings = settings;
 
   // check for reverting axis settings in NV

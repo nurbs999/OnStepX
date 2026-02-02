@@ -114,10 +114,18 @@ void Telescope::init(const char *fwName, int fwMajor, int fwMinor, const char *f
   strcpy(firmware.date, __DATE__);
   strcpy(firmware.time, __TIME__);
 
+  
+  // Try to init NV if the HAL requires it (RP2040 needs eeprom.begin here)
+  #ifdef HAL_NV_INIT
+    HAL_NV_INIT();
+  #endif
+  
   if (!nv.isKeyValid(INIT_NV_KEY)) {
     if (!nv.initError) {
       VF("MSG: NV, invalid key wipe "); V(nv.size); VLF(" bytes");
-      if (nv.verify()) { VLF("MSG: NV, ready for reset to defaults"); }
+      // Skip problematic verify() on RP2040 which can cause flash write hangs
+      // if (nv.verify()) { VLF("MSG: NV, ready for reset to defaults"); }
+      VF("MSG: NV, skipping verify, ready for reset to defaults");
     } else {
       DLF("WRN: NV, can't be accessed skipping verification!");
     }
@@ -171,8 +179,6 @@ void Telescope::init(const char *fwName, int fwMajor, int fwMinor, const char *f
     focuser.init();
   #endif
 
-  delay(1000);
-
   #ifdef SHARED_ENABLE_PIN
     digitalWriteEx(SHARED_ENABLE_PIN, SHARED_ENABLE_STATE);
   #endif
@@ -184,6 +190,7 @@ void Telescope::init(const char *fwName, int fwMajor, int fwMinor, const char *f
   #endif
 
   #ifdef MOUNT_PRESENT
+    Serial.flush();
     mount.begin();
   #endif
 

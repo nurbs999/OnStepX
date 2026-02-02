@@ -13,11 +13,19 @@
 
 // provide for using hardware serial
 #if SERIAL_TMC == HardSerial
-  #include <HardwareSerial.h>
-  #undef SERIAL_TMC
-  HardwareSerial HWSerialTMC(SERIAL_TMC_RX, SERIAL_TMC_TX);
-  #define SERIAL_TMC HWSerialTMC
-  #define SERIAL_TMC_RXTX_SET
+  #if defined(ARDUINO_ARCH_RP2040)
+    #undef SERIAL_TMC
+    // Use the standard Serial2 object but reconfigure pins to avoid default RTS/CTS conflicts
+    // SKR Pico uses UART1 on GP8/GP9. Serial2 usually maps to UART1.
+    #define SERIAL_TMC Serial2
+    #define SERIAL_TMC_RXTX_SET
+  #else
+    #include <HardwareSerial.h>
+    #undef SERIAL_TMC
+    HardwareSerial HWSerialTMC(SERIAL_TMC_RX, SERIAL_TMC_TX);
+    #define SERIAL_TMC HWSerialTMC
+    #define SERIAL_TMC_RXTX_SET
+  #endif
 #endif
 
 // constructor
@@ -76,24 +84,40 @@ void StepDirTmcUART::init(float param1, float param2, float param3, float param4
         VF("HW UART driver pins rx="); V(SERIAL_TMC_RX); VF(", tx="); V(SERIAL_TMC_TX); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
         SerialTMC.begin(SERIAL_TMC_BAUD, SERIAL_8N1, SERIAL_TMC_RX, SERIAL_TMC_TX);
       #else
-        VF("HW UART driver pins on port default"); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
-        SerialTMC.begin(SERIAL_TMC_BAUD);
+        #if defined(ARDUINO_ARCH_RP2040)
+          VF("HW UART driver pins rx="); V(SERIAL_TMC_RX); VF(", tx="); V(SERIAL_TMC_TX); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
+          SerialTMC.setRX(SERIAL_TMC_RX);
+          SerialTMC.setTX(SERIAL_TMC_TX);
+          // Explicitly disable Flow Control to prevent claiming Pins 10/11 (Axis 1 conflict)
+          SerialTMC.setCTS((pin_size_t)-1);
+          SerialTMC.setRTS((pin_size_t)-1);
+          SerialTMC.begin(SERIAL_TMC_BAUD);
+        #else
+          VF("HW UART driver pins on port default"); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
+          SerialTMC.begin(SERIAL_TMC_BAUD);
+        #endif
       #endif
       initialized = true;
     }
   #else
-    // pull MS1 and MS2 low for device address 0
-    digitalWriteEx(Pins->m0, LOW);
-    digitalWriteEx(Pins->m1, LOW);
-    VF("SW UART driver pins rx="); V(Pins->rx); VF(", tx="); V(Pins->tx); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
-    SerialTMC = new SoftwareSerial(Pins->rx, Pins->tx);
-    SerialTMC.begin(SERIAL_TMC_BAUD);
+    // Use a static pointer to ensure we only create ONE SoftwareSerial instance for the shared pins.
+    static SoftwareSerial *staticSerialTMC = nullptr;
+    if (staticSerialTMC == nullptr) {
+       VF("SW UART driver pins rx="); V(Pins->rx); VF(", tx="); V(Pins->tx); VF(", baud="); V(SERIAL_TMC_BAUD); VLF(" bps");
+       staticSerialTMC = new SoftwareSerial(Pins->rx, Pins->tx);
+       staticSerialTMC->begin(SERIAL_TMC_BAUD);
+    }
+    SerialTMC = staticSerialTMC;
   #endif
 
   // initialize the stepper driver
   if (settings.model == TMC2208) {
     rSense = 0.11F;
-    driver = new TMC2208Stepper(&SerialTMC, rSense);
+    #if defined(SERIAL_TMC_HARDWARE_UART)
+      driver = new TMC2208Stepper(&SerialTMC, rSense);
+    #else
+      driver = new TMC2208Stepper(SerialTMC, rSense);
+    #endif
     ((TMC2208Stepper*)driver)->begin();
     ((TMC2208Stepper*)driver)->intpol(settings.intpol);
     modeMicrostepTracking();
@@ -102,7 +126,13 @@ void StepDirTmcUART::init(float param1, float param2, float param3, float param4
   } else
   if (settings.model == TMC2209) { // also handles TMC2226
     rSense = 0.11F;
-    driver = new TMC2209Stepper(&SerialTMC, rSense, SERIAL_TMC_ADDRESS_MAP(axisNumber - 1));
+    int addr = SERIAL_TMC_ADDRESS_MAP(axisNumber - 1);
+    
+    #if defined(SERIAL_TMC_HARDWARE_UART)
+      driver = new TMC2209Stepper(&SerialTMC, rSense, addr);
+    #else
+      driver = new TMC2209Stepper(SerialTMC, rSense, addr);
+    #endif
     ((TMC2209Stepper*)driver)->begin();
     ((TMC2209Stepper*)driver)->intpol(settings.intpol);
     modeMicrostepTracking();

@@ -19,15 +19,10 @@ void Sample::loop() {
   SERIAL_LOCAL.transmit(":GR#");
   // let OnStepX run for 0.1 second to process the command
   tasks.yield(100);
-  Serial.print("RA = ");
-  Serial.println(SERIAL_LOCAL.receive());
 
   SERIAL_LOCAL.transmit(":GD#");
   tasks.yield(100);
-  Serial.print("Dec=");
-  Serial.println(SERIAL_LOCAL.receive());
 
-  Serial.println();
 }
 
 Sample sample;

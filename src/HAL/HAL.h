@@ -98,6 +98,11 @@
   #define MCU_STR "STM32H750"
   #include "HAL_STM32H7xx.h"
 
+#elif defined(ARDUINO_ARCH_RP2040)
+  // RP2040 based boards (e.g. BTT SKR Pico)
+  #define MCU_STR "RP2040"
+  #include "HAL_RP2040.h"
+
 #elif defined(ESP32)
   // ESP32
   #define MCU_STR "ESP32"

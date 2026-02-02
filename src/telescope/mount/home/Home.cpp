@@ -210,13 +210,14 @@ CommandError Home::reset(bool fullReset) {
 
   // stop tracking and set default rate
   mount.tracking(false);
+  
   mount.trackingRate = hzToSidereal(SIDEREAL_RATE_HZ);
   mount.trackingRateOffsetRA = 0.0F;
   mount.trackingRateOffsetDec = 0.0F;
   goTo.firstGoto = true;
 
   tasks.yieldMicros(10000);
-
+  
   if (transform.mountType == ALTAZM) {
     position.a1 = position.z;
     position.a2 = position.a;

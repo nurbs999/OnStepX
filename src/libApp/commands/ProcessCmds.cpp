@@ -109,7 +109,19 @@ CommandProcessor::~CommandProcessor() {
 }
 
 void CommandProcessor::poll() {
-  if (!serialReady) { delay(200); SerialPort.begin(serialBaud); serialReady = true; }
+  if (!serialReady) { 
+    // For Channel A (USB), assume it was already started in setup() to preserve boot logs
+    if (channel == 'A') {
+      serialReady = true;
+      SerialPort.println("\n\nOnStep X Ready (Joined)");
+    } else {
+      delay(200); 
+      SerialPort.begin(serialBaud); 
+      serialReady = true; 
+      delay(100);
+      SerialPort.println("\n\nOnStep X Ready");
+    }
+  }
 
   unsigned long tout = micros() + 500;
   while (SerialPort.available()) { char c = SerialPort.read(); buffer.add(c); if (buffer.ready() || (long)(micros() - tout) > 0) break; }

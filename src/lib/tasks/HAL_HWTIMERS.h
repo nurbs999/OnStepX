@@ -43,6 +43,8 @@
       defined(__MK66FX1M0__) || defined(__IMXRT1052__) || \
       defined(__IMXRT1062__)  
   #include "HAL_TEENSY_HWTIMER.h"
+#elif defined(ARDUINO_ARCH_RP2040)
+  #include "HAL_RP2040_HWTIMER.h"
 #elif defined(ESP32)
   #include "HAL_ESP32_HWTIMER.h"
 #else

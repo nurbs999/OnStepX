@@ -85,6 +85,8 @@ StepDirMotor::StepDirMotor(const uint8_t axisNumber, const StepDirPins *Pins, St
   this->useFastHardwareTimers = useFastHardwareTimers;
 
   driver = Driver;
+  // Serial print removed from constructor to prevent boot hang
+  
   pulseWidth = driver->getPulseWidth();
   setDefaultParameters(driver->settings.microsteps, driver->settings.microstepsSlewing, driver->settings.currentHold, driver->settings.currentRun, driver->settings.currentGoto, 0);
 
@@ -172,7 +174,7 @@ bool StepDirMotor::validateParameters(float param1, float param2, float param3, 
 void StepDirMotor::enable(bool state) {
   V(axisPrefix); VF("driver powered ");
   if (state) { VF("up"); } else { VF("down"); }
-
+  
   if (Pins->enable != OFF && Pins->enable != SHARED) {
     VF(" using pin "); VL(Pins->enable);
     digitalWriteEx(Pins->enable, state ? Pins->enabledState : !Pins->enabledState);

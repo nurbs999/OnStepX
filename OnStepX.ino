@@ -1,3 +1,5 @@
+
+
 /*
  * Title       OnStepX
  * by          Howard Dutton
@@ -78,7 +80,14 @@ void setup() {
 
   #if DEBUG != OFF
     SERIAL_DEBUG.begin(SERIAL_DEBUG_BAUD);
-    delay(2000);
+    while (!SERIAL_DEBUG) delay(10); // Wait for connection
+    SERIAL_DEBUG.println("\n\nDEBUG: Boot captured. Starting Setup...");
+  #else
+    // Force Serial init for Command Channel A (USB)
+    Serial.begin(115200);
+    // while (!Serial) delay(10); // Wait for connection (Blocking!) - Removed to allow standalone boot
+    delay(100);
+    Serial.println("OnStepX: Manual Serial Init Complete.");
   #endif
 
   // let any special processing the pinmap needs happen
@@ -91,16 +100,7 @@ void setup() {
   VF("MSG: OnStepX, version "); V(FirmwareVersionMajor); V("."); V(FirmwareVersionMinor); VL(FirmwareVersionPatch);
   VF("MSG: OnStepX, MCU "); VLF(MCU_STR);
   VF("MSG: OnStepX, pinmap "); VLF(PINMAP_STR);
-
-  // start low level hardware
-  VLF("MSG: Setup, HAL initialize");
-  HAL_INIT();
-  if (!HAL_NV_INIT()) {
-    DLF("WRN: Setup, NV (EEPROM/FRAM/FlashMem/etc.) device not found!");
-    nv.initError = true;
-  }
-  delay(2000);
-
+  
   // start system service task
   VF("MSG: Setup, start system service task (rate 10ms priority 7)... ");
   // add task for system services, runs at 10ms intervals so commiting 1KB of NV takes about 10 seconds
@@ -113,13 +113,18 @@ void setup() {
   VF("MSG: Setup, start input sense polling task (rate "); V(pollingRate); VF("ms priority 7)... ");
   if (tasks.add(pollingRate, 0, true, 7, sensesPoll, "SenPoll")) { VLF("success"); } else { VLF("FAILED!"); }
 
+  Serial.println("OnStepX: Starting Telescope Init...");
   // start telescope object
   telescope.init(FirmwareName, FirmwareVersionMajor, FirmwareVersionMinor, FirmwareVersionPatch, FirmwareVersionConfig);
+  Serial.println("OnStepX: Telescope Init Done.");
 
   // start command channel tasks
   commandChannelInit();
+  Serial.println("OnStepX: Command Channels Initiated.");
 
   tasks.yield(2000);
+  
+  Serial.println("OnStepX: Setup Complete. Entering Loop.");
 
   // start any plugins
   #if PLUGIN1 != OFF

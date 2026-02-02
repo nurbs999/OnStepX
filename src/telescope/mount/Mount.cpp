@@ -39,6 +39,7 @@ void Mount::init() {
   // get the main axes ready
   delay(100);
   if (!axis1.init(&motor1)) { initError.driver = true; DLF("ERR: Axis1, no motion controller!"); }
+
   axis1.setBacklash(settings.backlash.axis1);
   axis1.setMotionLimitsCheck(false);
   if (AXIS1_POWER_DOWN == ON) axis1.setPowerDownTime(AXIS1_POWER_DOWN_TIME);
@@ -61,7 +62,7 @@ void Mount::begin() {
   axis1.enable(MOUNT_ENABLE_IN_STANDBY == ON);
   axis2.calibrateDriver();
   axis2.enable(MOUNT_ENABLE_IN_STANDBY == ON);
-
+  
   // initialize the critical subsystems
   site.init();
   transform.init();
@@ -222,7 +223,6 @@ void Mount::tracking(bool state) {
   update();
 }
 
-// enables or disables power to the mount motors
 void Mount::enable(bool state) {
   if (state == true) {
     #if LIMIT_STRICT == ON

@@ -5,13 +5,17 @@
 
 #include <Arduino.h>
 
-#if !defined(ARDUINO_ARDUINO_NANO33BLE) && !defined(ARDUINO_ARCH_SAMD) && !defined(ARDUINO_ARCH_MBED_RP2040) && !defined(ARDUINO_ARCH_RP2040)
+#if !defined(ARDUINO_ARDUINO_NANO33BLE) && !defined(ARDUINO_ARCH_SAMD) && !defined(ARDUINO_ARCH_MBED_RP2040)
 
   #include "NV.h"
   
   // don't bring in the EEPROM library here if this is an Mega2560, etc.
   #ifndef __AVR__
     #include "EEPROM.h"
+  #endif
+
+  #if defined(ARDUINO_ARCH_RP2040) && !defined(E2END)
+    #define E2END 4095
   #endif
 
   #if defined(E2END)
@@ -28,7 +32,15 @@
         // result:      true if the device was found, or false if not
         bool init(uint16_t size, bool cacheEnable, uint16_t wait, bool checkEnable, TwoWire* wire = NULL, uint8_t address = 0);
 
+        // returns true if all data into nv has been written or the commit has been done
+        bool committed();
+
+        // check for pending commits
+        void poll(bool disableInterrupts = true) override;
+
       private:
+        bool needCommit = false;
+
         // read byte at position i from storage
         uint8_t readFromStorage(uint16_t i);
 

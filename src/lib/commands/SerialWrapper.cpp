@@ -91,7 +91,11 @@ void SerialWrapper::begin(long baud) {
   #endif
   #ifdef SERIAL_B
     if (isChannel(channel++))
-      #if defined(SERIAL_B_RX) && defined(SERIAL_B_TX) && !defined(SERIAL_B_RXTX_SET)
+      #if defined(ARDUINO_ARCH_RP2040) && defined(SERIAL_B_RX) && defined(SERIAL_B_TX)
+        SERIAL_B.setRX(SERIAL_B_RX);
+        SERIAL_B.setTX(SERIAL_B_TX);
+        SERIAL_B.begin(baud);
+      #elif defined(SERIAL_B_RX) && defined(SERIAL_B_TX) && !defined(SERIAL_B_RXTX_SET)
         SERIAL_B.begin(baud, SERIAL_8N1, SERIAL_B_RX, SERIAL_B_TX);
       #else
         SERIAL_B.begin(baud);
@@ -99,7 +103,11 @@ void SerialWrapper::begin(long baud) {
   #endif
   #ifdef SERIAL_C
     if (isChannel(channel++))
-      #if defined(SERIAL_C_RX) && defined(SERIAL_C_TX) && !defined(SERIAL_C_RXTX_SET)
+      #if defined(ARDUINO_ARCH_RP2040) && defined(SERIAL_C_RX) && defined(SERIAL_C_TX)
+        SERIAL_C.setRX(SERIAL_C_RX);
+        SERIAL_C.setTX(SERIAL_C_TX);
+        SERIAL_C.begin(baud);
+      #elif defined(SERIAL_C_RX) && defined(SERIAL_C_TX) && !defined(SERIAL_C_RXTX_SET)
         SERIAL_C.begin(baud, SERIAL_8N1, SERIAL_C_RX, SERIAL_C_TX);
       #else
         SERIAL_C.begin(baud);
@@ -107,7 +115,11 @@ void SerialWrapper::begin(long baud) {
   #endif
   #ifdef SERIAL_D
     if (isChannel(channel++))
-      #if defined(SERIAL_D_RX) && defined(SERIAL_D_TX) && !defined(SERIAL_D_RXTX_SET)
+      #if defined(ARDUINO_ARCH_RP2040) && defined(SERIAL_D_RX) && defined(SERIAL_D_TX)
+        SERIAL_D.setRX(SERIAL_D_RX);
+        SERIAL_D.setTX(SERIAL_D_TX);
+        SERIAL_D.begin(baud);
+      #elif defined(SERIAL_D_RX) && defined(SERIAL_D_TX) && !defined(SERIAL_D_RXTX_SET)
         SERIAL_D.begin(baud, SERIAL_8N1, SERIAL_D_RX, SERIAL_D_TX);
       #else
         SERIAL_D.begin(baud);
